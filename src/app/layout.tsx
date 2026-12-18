@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Nunito_Sans, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
+// shortcut: Nunito Sans approximates Danone's proprietary typeface; swap for the official font files when available.
+const geistSans = Nunito_Sans({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });

@@ -1,6 +1,6 @@
 # Interfaces · Fases 3 y 4
 
-Dentro usa una identidad ligera: fondos claros, lavanda para el registro, menta y melocotón para acentos, tipografía Geist y navegación con iconos Lucide. La pantalla de inicio se limita a estado de ánimo, semana y una pausa. Los campos menos frecuentes están plegados. No se usan fotos, registro público ni funciones sociales.
+Dentro usa la identidad corporativa de Danone en azul y blanco: raíl lateral azul Danone, degradado de azul cielo a blanco en el registro, base azul y blanca sin naranja, botones píldora, tipografía Nunito Sans (aproximación a la fuente corporativa) y navegación con iconos Lucide. La pantalla de inicio se limita a estado de ánimo, semana y una pausa. Los campos menos frecuentes están plegados. No se usan fotos, registro público ni funciones sociales.
 
 ## Pantallas y datos
 
