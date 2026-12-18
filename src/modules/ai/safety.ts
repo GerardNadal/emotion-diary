@@ -25,7 +25,6 @@ export function entryContext(entry: JournalEntry, shareText: boolean): Emotional
   return {
     mood: moods.find(m => m.value === entry.mood)?.label ?? "Sin especificar",
     emotion: emotions.find(e => e.value === entry.emotion)?.label ?? "Sin especificar",
-    intensity: entry.intensity,
     category: categoryLabel(entry.category), reason: reasonLabel(entry.reason),
     ...(shareText ? { text: {
       reflection: minimizeText(entry.reflection), customReason: minimizeText(entry.custom_reason),

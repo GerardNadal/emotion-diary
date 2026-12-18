@@ -1,10 +1,6 @@
-import {
-  moods,
-  emotions,
-  intensities,
-  categoryLabel,
-  reasonLabel,
-} from "./emotions";
+"use client";
+import { useState } from "react";
+import { moods, emotions } from "./emotions";
 import { descriptiveTrend } from "./evolution";
 import { statisticsDayCount } from "./dates";
 import type { Statistics } from "./evolution-types";
@@ -16,160 +12,124 @@ export function dayLabel(day: string) {
     timeZone: "UTC",
   }).format(new Date(`${day}T12:00:00Z`));
 }
-const number = (n: number | null) =>
-  n === null ? "—" : n.toLocaleString("es", { maximumFractionDigits: 2 });
+// Stored scale is 1–5 with 3 = the retired neutral; the four current moods are drawn evenly spaced.
+const scale = [
+  { value: 5, mood: moods[3] },
+  { value: 4, mood: moods[2] },
+  { value: 2, mood: moods[1] },
+  { value: 1, mood: moods[0] },
+];
+function moodName(v: number) {
+  if (v >= 4.5) return moods[3].label;
+  if (v >= 3.5) return moods[2].label;
+  if (v > 2.5) return "Entre mal y bien";
+  if (v >= 1.5) return moods[1].label;
+  return moods[0].label;
+}
 
-function Timeline({
-  stats,
-  metric,
-}: {
-  stats: Statistics;
-  metric: "mood_average" | "intensity_average";
-}) {
-  const mood = metric === "mood_average";
-  const labels = mood ? moods.map((m) => m.label) : [...intensities];
-  const x = (i: number) => 106 + (i / Math.max(1, stats.days.length - 1)) * 614;
-  const y = (v: number) => 170 - (v - 1) * 35;
-  const segments: string[][] = [];
-  stats.days.forEach((d, i) => {
-    if (d[metric] === null) return;
-    if (i === 0 || stats.days[i - 1][metric] === null) segments.push([]);
-    segments[segments.length - 1].push(`${x(i)},${y(d[metric]!)}`);
-  });
+function MoodTimeline({ stats }: { stats: Statistics }) {
+  const [hover, setHover] = useState<number | null>(null);
+  // Fixed pixel height, x in percent: the chart stretches to any width without shrinking its text.
+  const [top, bottom, height] = [14, 176, 190];
+  const n = stats.days.length;
+  const x = (i: number) => (n === 1 ? 50 : (i / (n - 1)) * 100);
+  // 1,2,4,5 -> rows 0..3; anything in between (old neutral, daily averages) is interpolated.
+  const row = (v: number) => (v <= 2 ? v - 1 : v <= 4 ? 1 + (v - 2) / 2 : v - 2);
+  const y = (v: number) => bottom - (row(v) / 3) * (bottom - top);
+  const points = stats.days.flatMap((d, i) =>
+    d.mood_average === null ? [] : [{ i, v: d.mood_average }],
+  );
+  const tickEvery = Math.max(1, Math.ceil(n / 6));
+  const ticks = stats.days.map((_, i) => i).filter((i) => i % tickEvery === 0);
+  // Add the last day unless it would crowd the previous tick.
+  if (n - 1 - ticks[ticks.length - 1] >= tickEvery / 2) ticks.push(n - 1);
+  const hovered = hover === null ? null : stats.days[hover];
   return (
     <section className="surface evolution-chart">
-      <h2>
-        {mood
-          ? "Ánimo diario"
-          : "Intensidad diaria"}
-      </h2>
-      <p className="metric-note">
-        Media de las entradas de cada día.
-      </p>
-      <svg
-        viewBox="0 0 760 212"
+      <h2>Ánimo diario</h2>
+      <p className="metric-note">Cómo te has sentido cada día del período.</p>
+      <div
+        className="mood-chart"
         role="img"
-        aria-label={`${mood ? "Ánimo" : "Intensidad"} medio diario del ${stats.from} al ${stats.to}. Los días sin registros son huecos. Los valores exactos están en la tabla de datos.`}
+        aria-label={`Ánimo diario del ${stats.from} al ${stats.to}: ${points.length} días con registro.`}
       >
-        {labels.map((label, i) => (
-          <g key={label}>
-            <line
-              x1="106"
-              x2="720"
-              y1={y(i + 1)}
-              y2={y(i + 1)}
-              className="chart-gridline"
-            />
-            <text x="96" y={y(i + 1) + 4} textAnchor="end">
-              {label}
-            </text>
-          </g>
-        ))}
-        {segments.map((points, i) => (
-          <polyline
-            key={i}
-            points={points.join(" ")}
-            fill="none"
-            className={mood ? "chart-mood" : "chart-intensity"}
-          />
-        ))}
-        {stats.days.map((d, i) =>
-          d[metric] !== null ? (
-            <circle
-              key={d.day}
-              cx={x(i)}
-              cy={y(d[metric]!)}
-              r="4"
-              className={mood ? "chart-mood" : "chart-intensity"}
+        <div className="mood-chart-axis" style={{ height }} aria-hidden="true">
+          {scale.map(({ value, mood }) => (
+            <span key={value} style={{ top: y(value) }}>
+              {mood.emoji} {mood.label}
+            </span>
+          ))}
+        </div>
+        <div className="mood-chart-plot" onMouseLeave={() => setHover(null)}>
+          <svg width="100%" height={height} aria-hidden="true">
+            {scale.map(({ value }) => (
+              <line key={value} x1="0" x2="100%" y1={y(value)} y2={y(value)} className="chart-gridline" />
+            ))}
+            {points.slice(1).map((p, k) => {
+              const prev = points[k];
+              // Consecutive days get a solid line; a dashed one bridges days without a record.
+              return (
+                <line
+                  key={p.i}
+                  x1={`${x(prev.i)}%`}
+                  y1={y(prev.v)}
+                  x2={`${x(p.i)}%`}
+                  y2={y(p.v)}
+                  className={p.i === prev.i + 1 ? "chart-line" : "chart-gap"}
+                />
+              );
+            })}
+            {hover !== null ? (
+              <line x1={`${x(hover)}%`} x2={`${x(hover)}%`} y1={0} y2={bottom} className="chart-crosshair" />
+            ) : null}
+            {points.map((p) => (
+              <circle key={p.i} cx={`${x(p.i)}%`} cy={y(p.v)} r={hover === p.i ? 6 : 4.5} className="chart-dot" />
+            ))}
+            {stats.days.map((d, i) => (
+              <rect
+                key={d.day}
+                x={`${x(i) - 50 / Math.max(1, n - 1)}%`}
+                y={0}
+                width={`${100 / Math.max(1, n - 1)}%`}
+                height={height}
+                fill="transparent"
+                onMouseEnter={() => setHover(i)}
+              />
+            ))}
+          </svg>
+          <div className="mood-chart-ticks" aria-hidden="true">
+            {ticks.map((i) => (
+              <span key={i} style={{ left: `${x(i)}%` }}>
+                {dayLabel(stats.days[i].day)}
+              </span>
+            ))}
+          </div>
+          {hovered && hover !== null ? (
+            <div
+              className="mood-chart-tip"
+              style={{ left: `${Math.min(Math.max(x(hover), 15), 85)}%` }}
             >
-              <title>
-                {dayLabel(d.day)}: {number(d[metric])}/5 · {d.count} entradas
-              </title>
-            </circle>
-          ) : null,
-        )}
-        <text x="106" y="204">
-          {dayLabel(stats.from)}
-        </text>
-        <text x="720" y="204" textAnchor="end">
-          {dayLabel(stats.to)}
-        </text>
-      </svg>
+              {dayLabel(hovered.day)} ·{" "}
+              {hovered.mood_average === null ? "Sin registro" : moodName(hovered.mood_average)}
+            </div>
+          ) : null}
+        </div>
+      </div>
       <p className="metric-note">
-        Huecos: días sin registros.
+        Línea discontinua: días sin registro entre medias.
       </p>
     </section>
   );
 }
 
-function Distribution({
+// children render right below the metric cards (the calendar).
+export function EvolutionCharts({
   stats,
-  kind,
+  children,
 }: {
   stats: Statistics;
-  kind: "emotion" | "intensity";
+  children?: React.ReactNode;
 }) {
-  const options =
-    kind === "emotion"
-      ? emotions.map((e) => ({
-          value: e.value as string,
-          label: `${e.emoji} ${e.label}`,
-        }))
-      : intensities.map((label, i) => ({
-          value: String(i + 1),
-          label: `${i + 1} · ${label}`,
-        }));
-  const count = (value: string, present: boolean) =>
-    stats.distributions.find(
-      (d) => d.kind === kind && d.value === value && d.present === present,
-    )?.count ?? 0;
-  if (kind === "emotion")
-    options.sort((a, b) => count(b.value, true) - count(a.value, true));
-  return (
-    <section className="surface">
-      <h2>
-        {kind === "emotion"
-          ? "Emociones"
-          : "Intensidad de tus registros"}
-      </h2>
-      <p className="metric-note">
-        Porcentaje de entradas.
-      </p>
-      <div className="distribution-list">
-        {options.map((o) => {
-          const n = count(o.value, true);
-          const pct = stats.current.entries
-            ? (n / stats.current.entries) * 100
-            : 0;
-          const previous = stats.previous.entries
-            ? (count(o.value, false) / stats.previous.entries) * 100
-            : null;
-          return (
-            <div key={o.value} className="distribution-row">
-              <div>
-                <span>{o.label}</span>
-                <span>
-                  {n} · {Math.round(pct)}%
-                </span>
-              </div>
-              <div className="distribution-track" aria-hidden="true">
-                <span style={{ width: `${pct}%` }} />
-              </div>
-              <small>
-                Período anterior:{" "}
-                {previous === null
-                  ? "sin registros"
-                  : `${Math.round(previous)}%`}
-              </small>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-export function EvolutionCharts({ stats }: { stats: Statistics }) {
   const most = stats.distributions
     .filter((d) => d.present && d.kind === "emotion")
     .sort((a, b) => b.count - a.count);
@@ -204,6 +164,7 @@ export function EvolutionCharts({ stats }: { stats: Statistics }) {
           </p>
         </section>
       </div>
+      {children}
       <section className="surface trend-note">
         <h2>Tendencia</h2>
         <p>{descriptiveTrend(stats)}</p>
@@ -216,158 +177,8 @@ export function EvolutionCharts({ stats }: { stats: Statistics }) {
           </p>
         </section>
       ) : (
-        <>
-          <Timeline stats={stats} metric="mood_average" />
-          <section className="surface">
-            <h2>Distribución del ánimo</h2>
-            <div className="mood-distribution">
-              {moods.map((m) => {
-                const n =
-                  stats.distributions.find(
-                    (d) =>
-                      d.kind === "mood" && d.present && d.value === m.value,
-                  )?.count ?? 0;
-                return (
-                  <div key={m.value}>
-                    <span>
-                      {m.emoji} {m.label}
-                    </span>
-                    <strong>{n}</strong>
-                    <small>
-                      {Math.round((n / stats.current.entries) * 100)}% de
-                      entradas
-                    </small>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-          <div className="insight-grid">
-            <Distribution stats={stats} kind="emotion" />
-            <Distribution stats={stats} kind="intensity" />
-          </div>
-          <Timeline stats={stats} metric="intensity_average" />
-          <section className="surface">
-            <h2>Motivos más frecuentes</h2>
-            <p className="metric-note">
-              Los ocho motivos más registrados.
-            </p>
-            {stats.triggers.length ? (
-              <ol className="trigger-list">
-                {stats.triggers.map((t, i) => (
-                  <li key={i}>
-                    <div>
-                      <strong>
-                        {t.custom ||
-                          (t.reason
-                            ? reasonLabel(t.reason)
-                            : categoryLabel(t.category))}
-                      </strong>
-                      <small>
-                        {categoryLabel(t.category)}
-                        {t.custom && t.reason
-                          ? ` · ${reasonLabel(t.reason)}`
-                          : ""}
-                      </small>
-                    </div>
-                    <span>{t.count} entradas</span>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p className="metric-note">Todavía no has indicado motivos.</p>
-            )}
-            <p className="metric-note">
-              {stats.without_trigger} entradas sin motivo indicado.
-            </p>
-          </section>
-        </>
+        <MoodTimeline stats={stats} />
       )}
-      <section className="surface">
-        <h2>Comparación de períodos</h2>
-        <p className="metric-note">
-          {dayLabel(stats.from)} – {dayLabel(stats.to)} frente a{" "}
-          {dayLabel(stats.previous_from)} – {dayLabel(stats.previous_to)} (
-          {stats.days.length} días cada uno).
-        </p>
-        <div className="evolution-table">
-          <table>
-            <thead>
-              <tr>
-                <th>Indicador</th>
-                <th>Actual</th>
-                <th>Anterior</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                { label: "Entradas", key: "entries" },
-                { label: "Días con registros", key: "recorded_days" },
-                { label: "Ánimo medio · escala 1–5", key: "mood_average" },
-                {
-                  label: "Intensidad media · escala 1–5",
-                  key: "intensity_average",
-                },
-              ].map((row) => (
-                <tr key={row.key}>
-                  <th scope="row">{row.label}</th>
-                  <td>
-                    {number(
-                      stats.current[row.key as keyof typeof stats.current],
-                    )}
-                  </td>
-                  <td>
-                    {number(
-                      stats.previous[row.key as keyof typeof stats.previous],
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="metric-note">
-          Cada día registrado tiene el mismo peso en las medias del período. El
-          ánimo es una escala orientativa: 1 = muy mal, 5 = muy bien. La
-          intensidad mide fuerza emocional, no bienestar.
-        </p>
-      </section>
-      <details className="surface metric-method">
-        <summary>Cálculo y datos diarios</summary>
-        <p className="metric-note">
-          Usamos la fecha emocional y tu zona horaria guardada. Todas las
-          entradas del día participan en su media; un día con muchas entradas no
-          pesa más en la media del período. Las frecuencias sí cuentan cada
-          entrada. No se imputan días vacíos. Las ediciones y eliminaciones
-          actualizan las estadísticas. Comparamos con el período inmediatamente
-          anterior de igual duración y describimos cambios solo con al menos
-          tres días registrados en ambos períodos. Estos datos no son un
-          diagnóstico.
-        </p>
-        <div className="evolution-table">
-          <table>
-            <caption>Datos diarios · {stats.timezone}</caption>
-            <thead>
-              <tr>
-                <th>Día</th>
-                <th>Entradas</th>
-                <th>Ánimo · 1–5</th>
-                <th>Intensidad · 1–5</th>
-              </tr>
-            </thead>
-            <tbody>
-              {stats.days.map((d) => (
-                <tr key={d.day}>
-                  <th scope="row">{d.day}</th>
-                  <td>{d.count}</td>
-                  <td>{number(d.mood_average)}</td>
-                  <td>{number(d.intensity_average)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
     </>
   );
 }

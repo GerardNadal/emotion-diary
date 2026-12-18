@@ -3,7 +3,9 @@ export const reportingQuery = z.object({ team: z.uuid().nullable(), period: z.is
 export type ReportingQuery = z.infer<typeof reportingQuery>;
 const percent = z.number().min(0).max(100);
 const withheld = z.object({ status: z.literal("insufficient_data") }).strict();
-const dimension = z.union([withheld, z.object({ status: z.literal("published"), values: z.array(z.object({ value: z.string(), percent }).strict()) }).strict()]);
+const dimension = z.union([withheld, z.object({ status: z.literal("published"), values: z.array(z.object({ value: z.string().nullable(), percent }).strict())
+  // Entries without intensity yield a null bucket; drop it rather than reject the report.
+  .transform((values) => values.flatMap(({ value, percent }) => value === null ? [] : [{ value, percent }])) }).strict()]);
 export const collectiveData = z.union([withheld, z.object({
   status: z.literal("published"),
   source: z.enum(["live", "demo", "mixed"]).optional(),

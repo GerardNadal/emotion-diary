@@ -8,14 +8,12 @@ import { PageHeading } from "@/components/page-heading";
 import {
   moods,
   emotions,
-  intensities,
   categoryLabel,
   reasonLabel,
 } from "./emotions";
 import { displayDate } from "./dates";
 import { deleteEntries } from "./actions";
 import type { JournalEntry } from "./types";
-import { RecommendationPanel } from "@/modules/ai/recommendation-panel";
 
 export function EntryDetails({ entry }: { entry: JournalEntry }) {
   const router = useRouter();
@@ -34,7 +32,7 @@ export function EntryDetails({ entry }: { entry: JournalEntry }) {
     setError("");
     try {
       const result = await deleteEntries([entry.id]);
-      if (result.ok) router.replace("/journal/history");
+      if (result.ok) router.replace("/insights");
       else setError(result.message);
     } catch {
       setError("No se ha podido eliminar. Puedes reintentarlo.");
@@ -70,45 +68,32 @@ export function EntryDetails({ entry }: { entry: JournalEntry }) {
             <h2>
               {mood?.label} · {emotion?.label}
             </h2>
-            <p>Intensidad {intensities[entry.intensity - 1]}</p>
           </div>
         </div>
         <dl className="review-details">
-          <div>
-            <dt>Categoría</dt>
-            <dd>{categoryLabel(entry.category)}</dd>
-          </div>
-          <div>
-            <dt>Motivo</dt>
-            <dd>{reasonLabel(entry.reason)}</dd>
-          </div>
           {[
+            { label: "Categoría", value: entry.category && categoryLabel(entry.category) },
+            { label: "Motivo", value: entry.reason && reasonLabel(entry.reason) },
             { label: "Motivo personalizado", value: entry.custom_reason },
             { label: "Reflexión", value: entry.reflection },
             { label: "Actividad que te ayuda", value: entry.activity },
             { label: "Tu reacción", value: entry.reaction },
             { label: "Apoyo recibido", value: entry.support },
-          ].map((i) => (
-            <div key={i.label}>
-              <dt>{i.label}</dt>
-              <dd>{i.value || "Sin especificar"}</dd>
-            </div>
-          ))}
-          <div>
-            <dt>Creación</dt>
-            <dd>{date(entry.created_at)}</dd>
-          </div>
-          <div>
-            <dt>Última modificación</dt>
-            <dd>{date(entry.updated_at)}</dd>
-          </div>
+          ]
+            .filter((i) => i.value)
+            .map((i) => (
+              <div key={i.label}>
+                <dt>{i.label}</dt>
+                <dd>{i.value}</dd>
+              </div>
+            ))}
         </dl>
         <div className="form-actions">
           <Link
-            href="/journal/history"
+            href="/insights"
             className={buttonVariants({ variant: "ghost" })}
           >
-            Volver al diario
+            Volver a mi evolución
           </Link>
           <Link
             href={`/journal/${entry.id}/edit`}
@@ -121,7 +106,6 @@ export function EntryDetails({ entry }: { entry: JournalEntry }) {
           </Button>
         </div>
       </section>
-      <RecommendationPanel key={entry.updated_at} entryId={entry.id} />
       {confirm ? (
         <Alert
           role="alertdialog"

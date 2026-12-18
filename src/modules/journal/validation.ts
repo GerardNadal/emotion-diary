@@ -31,7 +31,7 @@ export const journalInputSchema = z
       emotions.map((e) => e.value),
       { error: "Elige una emoción." },
     ),
-    intensity: z.number().int().min(1).max(5),
+    intensity: z.number().int().min(1).max(5).nullable().default(null),
     reflection: z.string().trim().max(2000),
     category: category.nullable(),
     reason: z.string().max(80).nullable(),

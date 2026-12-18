@@ -22,7 +22,7 @@ export const recommendationSchema = z.object({
 export type Recommendation = z.infer<typeof recommendationSchema>;
 export type ActivityId = typeof activityIds[number];
 export type EmotionalContext = {
-  mood: string; emotion: string; intensity: number; category: string; reason: string;
+  mood: string; emotion: string; category: string; reason: string;
   text?: { reflection: string; customReason: string; activity: string; reaction: string };
 };
 export type RecommendationResult =

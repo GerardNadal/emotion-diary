@@ -1,7 +1,6 @@
 export const moods = [
   { value: "very-low", emoji: "😞", label: "Muy mal", color: "rose" },
   { value: "low", emoji: "🙁", label: "Mal", color: "peach" },
-  { value: "neutral", emoji: "😐", label: "Neutral", color: "sand" },
   { value: "good", emoji: "🙂", label: "Bien", color: "sage" },
   { value: "very-good", emoji: "😄", label: "Muy bien", color: "mint" },
 ] as const;

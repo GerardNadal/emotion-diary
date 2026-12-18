@@ -58,7 +58,7 @@ test("AI: local quotes match the emotional context without requiring the provide
   assert.equal(localQuoteId({ ...context, emotion: "Feliz", reason: "Logro", category: "", text: undefined }), "enthusiasm");
   assert.equal(localQuoteId({ ...context, emotion: "Triste", reason: "", category: "", text: undefined }), "hope");
   assert.equal(localQuoteId({ ...context, reason: "Desconexión del trabajo" }), "freedom");
-  assert.equal(localQuoteId({ mood: "Neutral", emotion: "En paz", category: "", reason: "", intensity: 2 }), "self");
+  assert.equal(localQuoteId({ mood: "Neutral", emotion: "En paz", category: "", reason: "" }), "self");
 });
 
 test("AI: fallback support responds to feelings without describing the app as a companion", () => {
@@ -84,7 +84,7 @@ test("AI: minimized context excludes identifiers, timestamps, support and all un
   const s = setup(); const cache = new RecommendationCache();
   try {
     await requestRecommendation(request, s.deps, cache);
-    assert.deepEqual(Object.keys(s.received[0]).sort(), ["category", "emotion", "intensity", "mood", "reason"]);
+    assert.deepEqual(Object.keys(s.received[0]).sort(), ["category", "emotion", "mood", "reason"]);
     await requestRecommendation({ ...request, shareText: true }, s.deps, cache);
     assert.equal(s.received[1].text?.activity, "caminar");
     const json = JSON.stringify(s.received);

@@ -13,7 +13,6 @@ import type {
   JournalEntry,
   JournalPage,
   JournalDay,
-  JournalSummary,
 } from "./types";
 type Result<T> = { ok: true; data: T } | { ok: false; message: string };
 function message(code?: string) {
@@ -42,6 +41,13 @@ export async function saveEntry(
     return { ok: false, message: parsed.error.issues[0].message };
   const tz = await journalTimezone(timezone);
   if (!tz.ok) return tz;
+  if (create) {
+    // shortcut: two simultaneous first saves can both pass; add a DB constraint if that matters.
+    const today = await todayEntries();
+    if (!today.ok) return today;
+    if (today.data.entries.length)
+      return { ok: false, message: "Ya has registrado cómo te sientes hoy." };
+  }
   try {
     const client = await createClient();
     const { data, error } = await client.rpc("journal_save", {
@@ -56,6 +62,18 @@ export async function saveEntry(
   } catch {
     return { ok: false, message: message() };
   }
+}
+export async function todayEntries(): Promise<
+  Result<{ timezone: string; entries: JournalEntry[] }>
+> {
+  const tz = await journalTimezone("Europe/Madrid");
+  if (!tz.ok) return tz;
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: tz.data }).format(
+    new Date(),
+  );
+  const result = await listEntries({ timezone: tz.data, from: today, to: today });
+  if (!result.ok) return result;
+  return { ok: true, data: { timezone: tz.data, entries: result.data.entries } };
 }
 export async function getEntry(
   id: unknown,
@@ -114,33 +132,6 @@ export async function calendarDays(
   } catch {
     return { ok: false, message: message() };
   }
-}
-export async function journalSummary(
-  input: unknown,
-): Promise<Result<JournalSummary>> {
-  await requireProfile();
-  const parsed = journalQuerySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Período no válido." };
-  const [days, latest] = await Promise.all([
-    calendarDays(parsed.data),
-    listEntries({
-      ...parsed.data,
-      from: null,
-      to: null,
-      page: 1,
-      order: "desc",
-    }),
-  ]);
-  if (!days.ok) return days;
-  if (!latest.ok) return latest;
-  return {
-    ok: true,
-    data: {
-      latest: latest.data.entries[0] ?? null,
-      days: days.data,
-      count: days.data.reduce((sum, d) => sum + d.count, 0),
-    },
-  };
 }
 export async function deleteEntries(ids: unknown): Promise<Result<number>> {
   await requireProfile();

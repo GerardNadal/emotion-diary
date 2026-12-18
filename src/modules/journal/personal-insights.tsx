@@ -12,8 +12,7 @@ import {
 } from "@/components/ui/native-select";
 import { CalendarPreview } from "./calendar-preview";
 import { EvolutionCharts } from "./evolution-charts";
-import { ProgressPanel } from "./progress-panel";
-import { personalEvolution, journalTimezone } from "./evolution-actions";
+import { personalEvolution } from "./evolution-actions";
 import { browserTimezone } from "./dates";
 import type { Evolution } from "./evolution-types";
 
@@ -23,9 +22,6 @@ export function PersonalInsights() {
   const [data, setData] = useState<Evolution | null>(null);
   const [error, setError] = useState("");
   const [revision, setRevision] = useState(0);
-  const [zone, setZone] = useState("");
-  const [zoneError, setZoneError] = useState("");
-  const [savingZone, setSavingZone] = useState(false);
   useEffect(() => {
     let current = true;
     async function load() {
@@ -40,10 +36,8 @@ export function PersonalInsights() {
             : {}),
         });
         if (!current) return;
-        if (result.ok) {
-          setData(result.data);
-          setZone(result.data.progress.timezone);
-        } else setError(result.message);
+        if (result.ok) setData(result.data);
+        else setError(result.message);
       } catch {
         if (current) setError("No se ha podido consultar tu evolución.");
       }
@@ -56,20 +50,6 @@ export function PersonalInsights() {
   function apply(event: FormEvent) {
     event.preventDefault();
     setQuery({ ...draft });
-  }
-  async function saveZone(event: FormEvent) {
-    event.preventDefault();
-    setSavingZone(true);
-    setZoneError("");
-    try {
-      const result = await journalTimezone(zone, true);
-      if (result.ok) setRevision((v) => v + 1);
-      else setZoneError(result.message);
-    } catch {
-      setZoneError("No se ha podido guardar la zona horaria.");
-    } finally {
-      setSavingZone(false);
-    }
   }
   return (
     <>
@@ -156,77 +136,21 @@ export function PersonalInsights() {
             Del {data.statistics.from} al {data.statistics.to} ·{" "}
             {data.progress.timezone}
           </p>
-          <EvolutionCharts stats={data.statistics} />
-          <section aria-labelledby="emotional-calendar-heading">
-            <h2
-              id="emotional-calendar-heading"
-              className="evolution-section-heading"
-            >
-              Calendario emocional
-            </h2>
-            <p className="metric-note">
-              Selecciona un día para ver sus entradas.
-            </p>
-            <CalendarPreview
-              key={data.progress.timezone}
-              timezone={data.progress.timezone}
-              currentDay={data.progress.today}
-            />
-          </section>
-          <section aria-labelledby="activity-heading">
-            <h2 id="activity-heading" className="evolution-section-heading">
-              Actividad
-            </h2>
-            <p className="metric-note">
-              Días de actividad, según cuándo creaste o completaste una entrada.
-            </p>
-            <ProgressPanel
-              key={data.progress.timezone}
-              initial={data.progress}
-            />
-          </section>
-          <details className="surface">
-            <summary>Tu zona horaria</summary>
-            <p className="metric-note">
-              El cambio agrupa las entradas en la nueva zona. Los días de actividad anteriores conservan su fecha.
-            </p>
-            <form className="evolution-filters" onSubmit={saveZone}>
-              <Field>
-                <FieldLabel htmlFor="personal-timezone">
-                  Zona horaria (IANA)
-                </FieldLabel>
-                <Input
-                  id="personal-timezone"
-                  list="timezone-options"
-                  value={zone}
-                  required
-                  maxLength={100}
-                  onChange={(e) => setZone(e.target.value)}
-                />
-                <datalist id="timezone-options">
-                  {[
-                    "Europe/Madrid",
-                    "UTC",
-                    "America/New_York",
-                    "America/Mexico_City",
-                    "America/Bogota",
-                    "America/Argentina/Buenos_Aires",
-                    "Asia/Tokyo",
-                  ].map((tz) => (
-                    <option key={tz} value={tz} />
-                  ))}
-                </datalist>
-              </Field>
-              <Button type="submit" disabled={savingZone}>
-                {savingZone ? "Guardando…" : "Guardar zona horaria"}
-              </Button>
-            </form>
-            {zoneError ? (
-              <p role="alert" className="field-error">
-                {zoneError}
-              </p>
-            ) : null}
-          </details>
+          <EvolutionCharts stats={data.statistics}>
+            <section aria-labelledby="emotional-calendar-heading">
+              <h2
+                id="emotional-calendar-heading"
+                className="evolution-section-heading"
+              >
+                Calendario emocional
+              </h2>
+              <CalendarPreview
+                key={data.progress.timezone}
+                timezone={data.progress.timezone}
+                currentDay={data.progress.today}
+              />
+            </section>
+          </EvolutionCharts>
         </div>
       ) : (
         <p role="status">Consultando tu evolución…</p>

@@ -1,5 +1,4 @@
-import { Leaf, Sparkles, Music2 } from "lucide-react";
-import { ActivityCard } from "./activity-card";
+import { Sparkles, Music2 } from "lucide-react";
 import type { RecommendationResult } from "./contracts";
 import { wellbeingQuotes } from "./quotes";
 
@@ -23,13 +22,6 @@ export function RecommendationCards({ result }: { result: RecommendationResult |
   const recommendation = response?.data;
   const quote = wellbeingQuotes[recommendation?.quoteId ?? "self"];
   return <div className="resources recommendation-cards">
-    <section className="resource-panel mint">
-      <div className="resource-title"><Leaf aria-hidden="true" /><h2>Vuelve a este momento</h2></div>
-      {recommendation ? <>
-        <p>{recommendation.reflection}</p>
-        <p>{recommendation.accompaniment}</p>
-      </> : <ActivityCard id="pause" />}
-    </section>
     <section className="resource-panel lavender">
       <div className="resource-title"><Sparkles aria-hidden="true" /><h2>{recommendation?.crisis ? "Busca apoyo ahora" : "Frase para ti"}</h2></div>
       {recommendation?.crisis ? <p>{recommendation.advice}</p> : <figure className="wellbeing-quote">
@@ -42,7 +34,7 @@ export function RecommendationCards({ result }: { result: RecommendationResult |
     </section>
     {!recommendation?.crisis ? <section className="resource-panel peach">
       <div className="resource-title"><Music2 aria-hidden="true" /><h2>Encuentra tu sintonía</h2></div>
-      {response ? <RecommendationMusic result={response} /> : <ActivityCard id="disconnect" />}
+      {response ? <RecommendationMusic result={response} /> : <p>Buscando canciones para ti…</p>}
     </section> : null}
   </div>;
 }

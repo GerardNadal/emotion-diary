@@ -87,7 +87,6 @@ export function EmotionalCalendar({
         {Array.from({ length }, (_, i) => {
           const day = `${month}-${String(i + 1).padStart(2, "0")}`;
           const info = byDay.get(day);
-          const mood = moods.find((m) => m.value === info?.mood);
           if (activityDays) return (
             <div key={day} className={cn("calendar-day", day === today && "today", activityDays.includes(day) && "has-entries")}
               aria-label={`${i + 1} de ${label}: ${activityDays.includes(day) ? "actividad válida" : "sin actividad"}`}>
@@ -108,7 +107,7 @@ export function EmotionalCalendar({
                 selectedDay === day && "selected",
                 info && "has-entries",
               )}
-              aria-label={`${i + 1} de ${label}, ${info ? `${info.count} registros, ánimos: ${distinctMoods.map(v => moods.find(m => m.value === v)?.label).join(", ")}; emociones: ${distinctEmotions.map(v => emotions.find(e => e.value === v)?.label).join(", ")}; último ánimo: ${mood?.label}` : "sin registros"}`}
+              aria-label={`${i + 1} de ${label}, ${info ? `ánimo: ${distinctMoods.map(v => moods.find(m => m.value === v)?.label).join(", ")}; emoción: ${distinctEmotions.map(v => emotions.find(e => e.value === v)?.label).join(", ")}` : "sin registro"}`}
               aria-current={day === today ? "date" : undefined}
               aria-pressed={selectedDay === day}
             >
@@ -116,7 +115,7 @@ export function EmotionalCalendar({
               {info ? (
                 <>
                   <span aria-hidden="true" className="calendar-moods">{distinctMoods.map(v => <span key={v}>{moods.find(m => m.value === v)?.emoji}</span>)}</span>
-                  <small>{info.count}</small>
+                  <span aria-hidden="true" className="calendar-emotions">{distinctEmotions.map(v => emotions.find(e => e.value === v)?.label).join(", ")}</span>
                 </>
               ) : null}
             </button>
@@ -128,7 +127,7 @@ export function EmotionalCalendar({
         {loading
           ? "Consultando el mes…"
           : activityDays ? "Días con actividad"
-          : "El número indica las entradas del día."}
+          : "Pulsa un día con registro para ver su detalle."}
       </p>
     </section>
   );

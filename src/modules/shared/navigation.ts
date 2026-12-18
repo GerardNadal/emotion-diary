@@ -8,9 +8,7 @@ export function navigationForRole(role: AppRole) {
       label: "Mi espacio",
       icon: "home",
     },
-    { href: "/journal/history", label: "Mi diario", icon: "journal" },
     { href: "/insights", label: "Mi evolución", icon: "chart" },
-    { href: "/recommendations", label: "Para ti", icon: "leaf" },
     { href: "/profile", label: "Mi perfil", icon: "profile" },
   ] as const;
   const administration =
@@ -30,9 +28,12 @@ export function navigationForRole(role: AppRole) {
 }
 
 export function isNavigationActive(pathname: string, href: string) {
-  if (href === "/employee") return pathname === href || pathname === "/journal";
-  if (href === "/journal") return pathname === href;
-  if (href === "/journal/history")
+  if (href === "/employee")
+    return [href, "/journal", "/journal/new"].includes(pathname);
+  if (href === "/journal")
     return pathname === href || pathname === "/journal/new";
+  // Entry details and edits are opened from the calendar in "Mi evolución".
+  if (href === "/insights")
+    return pathname === href || /^\/journal\/(?!new$)[^/]+/.test(pathname);
   return pathname === href || pathname.startsWith(`${href}/`);
 }

@@ -20,14 +20,16 @@ test("both administrator roles retain access to their own diary", () => {
       administration[0].href,
       role === "company_admin" ? "/company" : "/team",
     );
-    assert.ok(personal.some((entry) => entry.href === "/journal/history"));
+    assert.ok(personal.some((entry) => entry.href === "/insights"));
     assert.ok(administration.every((entry) => !entry.href.includes("journal")));
   }
 });
 
-test("the journal editor activates the diary only, without prefix collisions", () => {
-  assert.equal(isNavigationActive("/journal/new", "/journal/history"), true);
-  assert.equal(isNavigationActive("/journal/new", "/journal"), false);
+test("new entries belong to home and entry pages to Mi evolución, without prefix collisions", () => {
+  assert.equal(isNavigationActive("/journal/new", "/journal"), true);
+  assert.equal(isNavigationActive("/journal/new", "/insights"), false);
+  assert.equal(isNavigationActive("/journal/abc/edit", "/insights"), true);
+  assert.equal(isNavigationActive("/journal/abc", "/journal"), false);
   assert.equal(isNavigationActive("/admin/users/new", "/admin/users"), true);
   assert.equal(isNavigationActive("/admin/users-other", "/admin/users"), false);
   assert.equal(isNavigationActive("/journal", "/employee"), true);

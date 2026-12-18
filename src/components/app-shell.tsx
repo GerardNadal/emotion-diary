@@ -61,6 +61,14 @@ export function AppShell({
     .slice(0, 2)
     .map((word) => word[0])
     .join("");
+  const bottomItems =
+    profile.role === "employee"
+      ? personal.slice(0, 4)
+      : [...administration.slice(0, 3), personal[0]];
+  const inBottom = new Set<string>(bottomItems.map((item) => item.href));
+  const bottomIndex = bottomItems.findIndex((item) =>
+    isNavigationActive(pathname, item.href),
+  );
   function links(items: ReadonlyArray<(typeof entries)[number]>) {
     return items.map((item) => {
       const Icon = icons[item.icon as keyof typeof icons];
@@ -69,7 +77,8 @@ export function AppShell({
         <Link
           key={item.href}
           href={item.href}
-          className={cn("nav-link", selected && "selected")}
+          // On mobile the top menu hides what the bottom bar already shows.
+          className={cn("nav-link", selected && "selected", inBottom.has(item.href) && "in-bottom-nav")}
           aria-current={selected ? "page" : undefined}
           onClick={() => setOpenPath(null)}
         >
@@ -148,7 +157,7 @@ export function AppShell({
       </aside>
       <div className="app-body">
         <header className="desktop-header">
-          <span>{active?.label ?? "Mi diario"}</span>
+          <span>{active?.label ?? "Mi espacio"}</span>
         </header>
         <main id="main" tabIndex={-1} className="page-content">
           {children}
@@ -158,11 +167,19 @@ export function AppShell({
         </footer>
       </div>
       <nav className="bottom-nav" aria-label="Accesos rápidos">
-        {links(
-          profile.role === "employee"
-            ? personal.slice(0, 4)
-            : [...administration.slice(0, 3), personal[0]],
-        )}
+        {bottomIndex >= 0 ? (
+          <span
+            className="bottom-nav-indicator"
+            aria-hidden="true"
+            style={
+              {
+                "--i": bottomIndex,
+                "--n": bottomItems.length,
+              } as React.CSSProperties
+            }
+          />
+        ) : null}
+        {links(bottomItems)}
       </nav>
     </div>
   );

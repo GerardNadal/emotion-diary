@@ -2,7 +2,7 @@ import type { Mood, Emotion, Category } from "./emotions";
 export type JournalInput = {
   mood: Mood;
   emotion: Emotion;
-  intensity: number;
+  intensity: number | null;
   reflection: string;
   category: Category | null;
   reason: string | null;
@@ -40,9 +40,4 @@ export type JournalDay = {
   emotion: Emotion;
   moods: Mood[];
   emotions: Emotion[];
-};
-export type JournalSummary = {
-  latest: JournalEntry | null;
-  days: JournalDay[];
-  count: number;
 };

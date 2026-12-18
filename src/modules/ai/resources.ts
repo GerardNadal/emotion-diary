@@ -65,7 +65,7 @@ export function localRecommendation(context: EmotionalContext): Recommendation {
 
 export function crisisRecommendation(): Recommendation {
   return {
-    ...localRecommendation({ mood: "", emotion: "", intensity: 1, category: "", reason: "" }),
+    ...localRecommendation({ mood: "", emotion: "", category: "", reason: "" }),
     crisis: true,
     reflection: "Si estás atravesando un momento en el que podrías hacerte daño, mereces apoyo cercano ahora.",
     advice: "Si hay peligro inmediato, llama a emergencias de tu país o acude a urgencias. Contacta con una persona de confianza y, si puedes, permanece acompañado en un lugar seguro.",

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { EmotionalCalendar } from "./calendar";
-import { calendarDays } from "./actions";
+import { calendarDays, listEntries } from "./actions";
 import { monthRange } from "./dates";
 import type { JournalDay } from "./types";
 export function CalendarPreview({ timezone, currentDay }: { timezone: string; currentDay: string }) {
@@ -49,6 +49,21 @@ export function CalendarPreview({ timezone, currentDay }: { timezone: string; cu
       current = false;
     };
   }, [month, revision, timezone]);
+  // One entry per day: a day opens its (latest) entry directly.
+  async function openDay(day: string) {
+    if (!days.some((d) => d.day === day)) return;
+    setLoading(true);
+    try {
+      const result = await listEntries({ timezone, from: day, to: day });
+      const entry = result.ok ? result.data.entries[0] : undefined;
+      if (entry) router.push(`/journal/${entry.id}`);
+      else setError(result.ok ? "Ese día ya no tiene registros." : result.message);
+    } catch {
+      setError("No se ha podido abrir el registro.");
+    } finally {
+      setLoading(false);
+    }
+  }
   return (
     <div>
       {error ? (
@@ -69,7 +84,7 @@ export function CalendarPreview({ timezone, currentDay }: { timezone: string; cu
           selectedDay={null}
           loading={loading}
           onMonth={setMonth}
-          onDay={(day) => router.push(`/journal/history?from=${day}&to=${day}`)}
+          onDay={openDay}
         />
       ) : (
         <p role="status">Consultando calendario…</p>

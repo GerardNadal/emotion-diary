@@ -4,11 +4,6 @@ export function browserTimezone() {
 export function localDay(date = new Date(), timezone = browserTimezone()) {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: timezone }).format(date);
 }
-export function localDateTime(iso: string) {
-  const d = new Date(iso);
-  const pad = (v: number) => String(v).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
 export function displayDate(iso: string, timezone = browserTimezone()) {
   return new Intl.DateTimeFormat("es", {
     dateStyle: "medium",

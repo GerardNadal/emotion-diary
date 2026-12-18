@@ -60,8 +60,8 @@ const situations = [
   ["personal", "life-events", "Estoy adaptándome a un cambio personal."],
   ["other", "unspecified", "Hoy me ha influido una situación diferente."],
 ];
-const moods = ["very-low", "low", "neutral", "good", "very-good"];
-const emotionsByMood = [["sadness", "anxiety", "anger"], ["anxiety", "sadness"], ["calm", "peace"], ["joy", "calm", "excitement"], ["celebration", "loved", "peace", "joy"]];
+const moods = ["very-low", "low", "good", "very-good"];
+const emotionsByMood = [["sadness", "anxiety", "anger"], ["anxiety", "sadness"], ["joy", "calm", "excitement", "peace"], ["celebration", "loved", "peace", "joy"]];
 const reactions = ["He hecho una pausa antes de continuar.", "He anotado lo que necesitaba para ordenar mis ideas.", "He hablado con alguien de confianza.", "He dividido la tarea en pasos pequeños."];
 const support = ["Disponer de un rato tranquilo.", "Aclarar las prioridades de la semana.", "Pedir ayuda cuando la necesite.", "Mantener tiempo para descansar."];
 function hash(value) { return createHash("sha256").update(value).digest(); }
@@ -94,7 +94,7 @@ export function demoEntries(profile, { days = 180, endDate = demoEndDate() } = {
       const situationIndex = weekend ? 14 + values[2] % 11 : values[2] % 35 % situations.length;
       const [category, reason, context] = situations[situationIndex];
       const score = values[3] % 100 + [-4, -16, 8, -10, 4, 14][teamIndex] + (date.getUTCMonth() % 3 - 1) * 6;
-      const moodIndex = score < 10 ? 0 : score < 28 ? 1 : score < 46 ? 2 : score < 82 ? 3 : 4;
+      const moodIndex = score < 10 ? 0 : score < 28 ? 1 : score < 82 ? 2 : 3;
       const possibleEmotions = emotionsByMood[moodIndex];
       const withoutReason = values[4] % 13 === 0;
       const customReason = !withoutReason && values[4] % 11 === 0;
